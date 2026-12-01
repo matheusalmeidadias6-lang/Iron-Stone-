@@ -1,0 +1,25 @@
+import pathlib
+from playwright.sync_api import sync_playwright
+URL = pathlib.Path(__file__).resolve().parent.parent.joinpath("index.html").as_uri()
+OUT = pathlib.Path(__file__).resolve().parent / "prints"
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    pg = b.new_page(viewport={"width": 1280, "height": 800})
+    pg.goto(URL); pg.evaluate("localStorage.clear()"); pg.reload(); pg.evaluate("document.documentElement.dataset.theme='light'")
+    pg.wait_for_timeout(1200); pg.screenshot(path=str(OUT / "10-inicio-claro.png"))
+    pg.evaluate("scrollTo({top: document.querySelector('#count').getBoundingClientRect().top + scrollY - 140, behavior: 'instant'})"); pg.wait_for_timeout(400); pg.screenshot(path=str(OUT / "11-produtos.png"))
+    pg.click("[data-view='7'] >> nth=0"); pg.locator("#viewDlg").wait_for(state="visible"); pg.screenshot(path=str(OUT / "12-detalhe-produto.png")); pg.click("#vClose")
+    pg.evaluate("scrollTo(0,0)"); pg.click("#themeToggle"); pg.wait_for_timeout(1500); pg.screenshot(path=str(OUT / "13-modo-escuro.png"))
+    pg.click("#openA11y"); pg.locator("#readChk").wait_for(state="visible"); pg.screenshot(path=str(OUT / "14-portal-acessibilidade.png"))
+    pg.check("#readChk"); pg.check("#linksChk"); pg.click("#fontUp"); pg.keyboard.press("Escape"); pg.click("#themeToggle"); pg.wait_for_timeout(300)
+    pg.evaluate("scrollTo({top: document.querySelector('#grid').getBoundingClientRect().top + scrollY - 200, behavior: 'instant'})"); pg.wait_for_timeout(400); pg.screenshot(path=str(OUT / "15-leitura-links-fonte.png"))
+    pg.evaluate("localStorage.clear()"); pg.reload()
+    pg.route("**/viacep.com.br/**", lambda r: r.abort())
+    pg.click("[data-add='12']"); pg.click("#bagBtn"); pg.locator("#cep").wait_for(state="visible")
+    pg.fill("#cep", "70040010"); pg.click("#cepForm button[type=submit]"); pg.wait_for_function("document.querySelector('#freteResult').textContent.includes('Sem consulta')")
+    pg.screenshot(path=str(OUT / "16-sacola-frete-cep.png"))
+    m = b.new_page(viewport={"width": 375, "height": 812}); m.goto(URL); m.evaluate("localStorage.clear()"); m.reload()
+    m.evaluate("scrollTo({top: document.querySelector('#grid').getBoundingClientRect().top + scrollY - 120, behavior: 'instant'})"); m.wait_for_timeout(400); m.screenshot(path=str(OUT / "17-celular-produtos.png"))
+    m.evaluate("scrollTo({top:0, behavior:'instant'})"); m.click("#menuBtn"); m.wait_for_timeout(300); m.screenshot(path=str(OUT / "18-celular-menu.png"))
+    b.close()
+print("prints ok")
